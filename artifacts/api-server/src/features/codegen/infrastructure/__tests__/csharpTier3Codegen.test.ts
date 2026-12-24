@@ -16,7 +16,7 @@ describe("C# codegen — Tier 3 actions", () => {
       mockBody: '{"id":"u1"}',
     };
     expect(renderRouteMockLine(a)).toBe(
-      'await Page.RouteAsync("**/api/users/me", route => route.FulfillAsync(new() { Status = 200, ContentType = "application/json", Body = "{\\"id\\":\\"u1\\"}" }));',
+      'await Page.RouteAsync("**/api/users/me", route => route.Request.Method.ToUpperInvariant() == "GET" ? route.FulfillAsync(new() { Status = 200, ContentType = "application/json", Body = "{\\"id\\":\\"u1\\"}" }) : route.ContinueAsync());',
     );
   });
 

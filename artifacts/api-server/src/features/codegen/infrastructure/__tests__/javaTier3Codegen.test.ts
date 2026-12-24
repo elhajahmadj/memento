@@ -19,6 +19,10 @@ describe("Java codegen — Tier 3 actions", () => {
     expect(line).toContain("Route.FulfillOptions()");
     expect(line).toContain("setStatus(200)");
     expect(line).toContain('setContentType("application/json")');
+    // Regression (issue #2): exported mocks must be method-aware, matching
+    // the validation-run engine — fulfill the recorded method, resume others.
+    expect(line).toContain('route.request().method().equalsIgnoreCase("GET")');
+    expect(line).toContain("route.resume();");
   });
 
   it("renders apiAssertion via page.request().<method>()", () => {

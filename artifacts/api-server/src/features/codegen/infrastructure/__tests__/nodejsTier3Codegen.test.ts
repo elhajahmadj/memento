@@ -16,8 +16,54 @@ describe("Node.js codegen — Tier 3 actions", () => {
       mockBody: '{"id":"u1"}',
     });
     expect(line).toBe(
-      'await page.route("**/api/users/me", route => route.fulfill({ status: 200, contentType: "application/json", body: "{\\"id\\":\\"u1\\"}" }));',
+      'await page.route("**/api/users/me", route => route.request().method().toUpperCase() === "GET" ? route.fulfill({ status: 200, contentType: "application/json", body: "{\\"id\\":\\"u1\\"}" }) : route.continue());',
     );
+  });
+
+  // Regression (issue #2): the validation-run mock engine is method-aware,
+  // so the exported code must be too. A GET-only mock must fulfill GET and
+  // let a HEAD request at the same URL continue to the network.
+  it("routeMock fulfills only the recorded method and continues others (GET vs HEAD)", async () => {
+    const line = renderRouteMockLineNodejs({
+      type: "routeMock",
+      apiUrl: "**/api/users/me",
+      apiMethod: "GET",
+      mockStatus: 200,
+      mockBody: '{"label":"mock"}',
+    });
+    expect(line).not.toBeNull();
+
+    // Execute the generated line against a stub page to capture the handler.
+    let handler: ((route: unknown) => unknown) | undefined;
+    const page = {
+      route: async (_pattern: string, h: (route: unknown) => unknown) => {
+        handler = h;
+      },
+    };
+    await new Function("page", `return (async () => { ${line} })();`)(page);
+    expect(handler).toBeDefined();
+
+    const makeRoute = (method: string) => {
+      const calls: string[] = [];
+      return {
+        calls,
+        request: () => ({ method: () => method }),
+        fulfill: async () => {
+          calls.push("fulfill");
+        },
+        continue: async () => {
+          calls.push("continue");
+        },
+      };
+    };
+
+    const get = makeRoute("GET");
+    await handler!(get);
+    expect(get.calls).toEqual(["fulfill"]);
+
+    const head = makeRoute("HEAD");
+    await handler!(head);
+    expect(head.calls).toEqual(["continue"]);
   });
 
   it("renders apiAssertion as page.request.<method>(url) + status check", () => {

@@ -110,14 +110,19 @@ export function renderAssertionLineJava(a: RecordedAction): string | null {
   }
 }
 
-/** Render the Java `page.route(...)` line for a `routeMock` action. */
+/**
+ * Render the Java `page.route(...)` line for a `routeMock` action.
+ * Method-guarded to match the validation-run mock engine: fulfill on a
+ * method match, otherwise `route.resume()` falls through to the network.
+ */
 export function renderRouteMockLineJava(a: RecordedAction): string | null {
   if (a.type !== "routeMock") return null;
   const pattern = a.apiUrl ?? "";
   if (!pattern) return null;
   const status = a.mockStatus ?? 200;
   const body = a.mockBody ?? "{}";
-  return `page.route(${javaQuotedArg(pattern)}, route -> route.fulfill(new Route.FulfillOptions().setStatus(${status}).setContentType("application/json").setBody(${javaQuotedArg(body)})));`;
+  const method = (a.apiMethod ?? "GET").toUpperCase();
+  return `page.route(${javaQuotedArg(pattern)}, route -> { if (route.request().method().equalsIgnoreCase("${method}")) { route.fulfill(new Route.FulfillOptions().setStatus(${status}).setContentType("application/json").setBody(${javaQuotedArg(body)})); } else { route.resume(); } });`;
 }
 
 /** Render the Java `page.request().<method>(...)` line for an apiAssertion action. */
