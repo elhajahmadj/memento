@@ -110,14 +110,20 @@ export function renderAssertionLineNodejs(a: RecordedAction): string | null {
   }
 }
 
-/** Render the Node.js `page.route(...)` line for a `routeMock` action. */
+/**
+ * Render the Node.js `page.route(...)` line for a `routeMock` action.
+ * Mirrors the validation-run mock engine: fulfill only when the request
+ * method matches the recorded mock's method, otherwise fall through to
+ * the network (`route.continue()`).
+ */
 export function renderRouteMockLineNodejs(a: RecordedAction): string | null {
   if (a.type !== "routeMock") return null;
   const pattern = a.apiUrl ?? "";
   if (!pattern) return null;
   const status = a.mockStatus ?? 200;
   const body = a.mockBody ?? "{}";
-  return `await page.route(${tsQuotedArg(pattern)}, route => route.fulfill({ status: ${status}, contentType: "application/json", body: ${tsQuotedArg(body)} }));`;
+  const method = (a.apiMethod ?? "GET").toUpperCase();
+  return `await page.route(${tsQuotedArg(pattern)}, route => route.request().method().toUpperCase() === "${method}" ? route.fulfill({ status: ${status}, contentType: "application/json", body: ${tsQuotedArg(body)} }) : route.continue());`;
 }
 
 /** Render the Node.js `page.request.<method>(...)` line for an apiAssertion action. */

@@ -159,7 +159,10 @@ export function renderRouteMockLine(a: RecordedAction): string | null {
   if (!pattern) return null;
   const status = a.mockStatus ?? 200;
   const body = a.mockBody ?? "{}";
-  return `await Page.RouteAsync(${csQuotedArg(pattern)}, route => route.FulfillAsync(new() { Status = ${status}, ContentType = "application/json", Body = ${csQuotedArg(body)} }));`;
+  // Method-guarded to match the validation-run mock engine: fulfill on a
+  // method match, otherwise continue to the network.
+  const method = (a.apiMethod ?? "GET").toUpperCase();
+  return `await Page.RouteAsync(${csQuotedArg(pattern)}, route => route.Request.Method.ToUpperInvariant() == "${method}" ? route.FulfillAsync(new() { Status = ${status}, ContentType = "application/json", Body = ${csQuotedArg(body)} }) : route.ContinueAsync());`;
 }
 
 export function renderApiAssertionLine(a: RecordedAction): string | null {

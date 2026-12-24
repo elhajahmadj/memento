@@ -19,6 +19,10 @@ describe("Python codegen — Tier 3 actions", () => {
     expect(line).toContain("lambda route: route.fulfill(");
     expect(line).toContain("status=200");
     expect(line).toContain('content_type="application/json"');
+    // Regression (issue #2): exported mocks must be method-aware, matching
+    // the validation-run engine — fulfill the recorded method, continue others.
+    expect(line).toContain('if route.request.method.upper() == "GET"');
+    expect(line).toContain("else route.continue_()");
   });
 
   it("renders apiAssertion via page.request.<method>(url)", () => {

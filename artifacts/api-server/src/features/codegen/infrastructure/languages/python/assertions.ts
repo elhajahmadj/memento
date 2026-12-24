@@ -117,14 +117,19 @@ export function renderAssertionLinePython(a: RecordedAction): string | null {
   }
 }
 
-/** Render the Python `page.route(...)` line for a `routeMock` action. */
+/**
+ * Render the Python `page.route(...)` line for a `routeMock` action.
+ * Method-guarded to match the validation-run mock engine: fulfill on a
+ * method match, otherwise `route.continue_()` falls through to the network.
+ */
 export function renderRouteMockLinePython(a: RecordedAction): string | null {
   if (a.type !== "routeMock") return null;
   const pattern = a.apiUrl ?? "";
   if (!pattern) return null;
   const status = a.mockStatus ?? 200;
   const body = a.mockBody ?? "{}";
-  return `page.route(${pyQuotedArg(pattern)}, lambda route: route.fulfill(status=${status}, content_type="application/json", body=${pyQuotedArg(body)}))`;
+  const method = (a.apiMethod ?? "GET").toUpperCase();
+  return `page.route(${pyQuotedArg(pattern)}, lambda route: route.fulfill(status=${status}, content_type="application/json", body=${pyQuotedArg(body)}) if route.request.method.upper() == "${method}" else route.continue_())`;
 }
 
 /** Render the Python `page.request.<method>(...)` line for an apiAssertion action. */

@@ -50,6 +50,11 @@ export function requiredJavaImports(
   if (bodyLines.some((l) => /\bLoadState\./.test(l))) {
     imports.add(`import com.microsoft.playwright.options.LoadState;`);
   }
+  // routeMock codegen emits `route.fulfill(new Route.FulfillOptions()...)`.
+  // Without this import the generated test class fails Java compilation.
+  if (bodyLines.some((l) => /\bRoute\./.test(l))) {
+    imports.add(`import com.microsoft.playwright.Route;`);
+  }
   // Annotation imports for the optional Ignore + TestCategories features.
   const meta = options.metadata ?? undefined;
   if (meta?.ignoreReason) {
